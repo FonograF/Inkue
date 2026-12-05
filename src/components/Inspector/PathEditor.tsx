@@ -40,8 +40,13 @@ export function PathEditor({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
+  // While a point is dragged the editor draws its own copy of the points and
+  // saves once, on release: each save is an async round trip, so a move that
+  // arrived before the previous save came back would edit stale points (and
+  // every move would be its own undo step).
+  const [draft, setDraft] = useState<PathPoint[] | null>(null);
   const height = Math.round(width / aspect);
-  const points = path.points;
+  const points = draft ?? path.points;
 
   // Path units ↔ SVG pixels (+Y up on screen, like the output).
   const toX = (x: number) => ((x + VIEW_HALF) / (2 * VIEW_HALF)) * width;
@@ -76,14 +81,22 @@ export function PathEditor({
     const at = toPath(event);
     // Alt inserts into the span under the cursor; a plain click extends the end.
     const index = event.altKey && points.length >= 2 ? nearestSegment(points, at) + 1 : points.length;
-    setPoints([...points.slice(0, index), at, ...points.slice(index)]);
+    setDraft([...points.slice(0, index), at, ...points.slice(index)]);
     setSelected(index);
     setDragging(index);
   };
 
   const handleMove = (event: React.PointerEvent) => {
     if (dragging === null || !points[dragging]) return;
-    setPoints(points.map((p, i) => (i === dragging ? toPath(event) : p)));
+    const at = toPath(event);
+    setDraft(points.map((p, i) => (i === dragging ? at : p)));
+  };
+
+  // Release: one save for the whole gesture (a click on a point saves nothing).
+  const handleUp = () => {
+    if (draft) setPoints(draft);
+    setDraft(null);
+    setDragging(null);
   };
 
   const handleKey = (event: React.KeyboardEvent) => {
@@ -114,8 +127,8 @@ export function PathEditor({
         tabIndex={0}
         onPointerDown={handleDown}
         onPointerMove={handleMove}
-        onPointerUp={() => setDragging(null)}
-        onPointerCancel={() => setDragging(null)}
+        onPointerUp={handleUp}
+        onPointerCancel={handleUp}
         onKeyDown={handleKey}
         style={{
           maxWidth: "100%",
