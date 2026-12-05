@@ -1,6 +1,6 @@
-# Inkue — Project state as of 2026-10-28
+# Inkue — Project state as of 2026-12-05
 
-## Current version: 1.4.1 — native PipeWire audio on Linux, mono m4a speed fix, macOS local-network/camera/mic permissions, data-loss and race fixes (1.4.0: multiple video outputs + exact crossfades, multi-cue editing from the right-click menu, scrubbing from the Active panel; 1.3.5: Linux AppImage `.DirIcon` fix)
+## Current version: 1.5.0 — geometry and path fades for Fade cues (QLab Geometry tab, Curve + Path modes) with QLab import and a drawn path editor (1.4.1: native PipeWire audio on Linux, mono m4a speed fix, macOS local-network/camera/mic permissions, data-loss and race fixes; 1.4.0: multiple video outputs + exact crossfades, multi-cue editing from the right-click menu, scrubbing from the Active panel; 1.3.5: Linux AppImage `.DirIcon` fix)
 
 ## cargo build result
 
@@ -13,8 +13,9 @@ three OS.
 
 ## cargo test result
 
-**`cargo test --lib` → 614 pass, 0 failures** (verified 2026-11-05 on macOS with the geometry/path-fade
-branch on top of 1.4.1, clippy clean; full `cargo test` 721, vitest 86; 564 on 2026-10-28 on Windows, clippy clean on
+**`cargo test --lib` → 619 pass, 0 failures** (verified 2026-12-05 on Windows for 1.5.0, clippy clean;
+full `cargo test` 726, vitest 86; CI green on all three OS; 614 on 2026-11-05 on macOS with the geometry/path-fade
+branch on top of 1.4.1, full 721; 564 on 2026-10-28 on Windows, clippy clean on
 Windows and on Linux in WSL Ubuntu 24.04 with the native PipeWire host; 562 on 2026-10-23 on both; 539 on 2026-10-06;
 530 earlier that day on Windows and on Linux in WSL Ubuntu 24.04; 465 on 2026-10-05; run the full
 `cargo test` from `src-tauri/` after closing the dev server, which holds `inkue.exe` /
@@ -224,7 +225,21 @@ this drift.
 Condensed log — what each version changed and the key files. Bug entries keep the
 fix, not the full investigation.
 
-### Unreleased (2026-10-16) — Drawn path editor (phase 5 of 5)
+### 1.5.0 (2026-12-05) — Review fixes before merging #17
+
+- `PathEditor.tsx`: a dragged point is drawn from a local draft and saved **once, on
+  release**. Saving on every pointer move raced the async save round trip — an
+  Alt-insert followed by an immediate drag edited the stale points and could
+  overwrite the neighbour — and made every move its own undo step.
+- `pnpm-workspace.yaml` kept on `onlyBuiltDependencies` (esbuild + sharp): the branch
+  had switched to pnpm 11's `allowBuilds`, undoing `eeff156` (CI runs pnpm 10).
+- Checked on screen on Windows (unmoved layers and crossfades unchanged, Curve
+  position/rotation/scale, smoothed Path, stop holds). Linux not checked on screen.
+- Still open: `C:\qlab2inkue` needs the geometry/path mapping; the opt-in fixture test
+  `every_picture_plays_on_a_declared_output` fails on `Intro to Audio Cues 4.2020.qlab4`
+  (already failing on 1.4.1, unrelated to #17).
+
+### 1.5.0 (2026-12-05) — Drawn path editor (phase 5 of 5)
 
 - `components/Inspector/PathEditor.tsx` (new): QLab-style 2D canvas in the Fade's
   Path mode — the stage at the main output's monitor aspect (16:9 for a floating
@@ -240,7 +255,7 @@ fix, not the full investigation.
 - Checked in the app (macOS): add, Alt-insert, drag, delete, smoothing matching
   playback, Reverse and both flips.
 
-### Unreleased (2026-10-16) — QLab import of geometry and path fades (phase 4 of 5)
+### 1.5.0 (2026-12-05) — QLab import of geometry and path fades (phase 4 of 5)
 
 `qlab_import/geometry.rs` (new) maps a QLab Fade's Geometry tab; `cues::fade` now
 takes the `VideoOutputs` and no longer drops every geometry fade with a note.
@@ -265,7 +280,7 @@ takes the `VideoOutputs` and no longer drops every geometry fade with a note.
   plays the paths as QLab does.
 - `C:\qlab2inkue` (reference converter, Windows) still needs the same mapping.
 
-### Unreleased (2026-10-16) — Path fades (phase 3 of 5)
+### 1.5.0 (2026-12-05) — Path fades (phase 3 of 5)
 
 A Fade Cue can move its pictures along a path (QLab 5.4's Path mode):
 constant speed, optional Catmull-Rom smoothing, merge, loop.
@@ -290,7 +305,7 @@ constant speed, optional Catmull-Rom smoothing, merge, loop.
   point, merge 50 % joining halfway without visiting the start, loop restarting
   from the start position and holding on stop.
 
-### Unreleased (2026-10-16) — Geometry fades, Curve mode (phase 2 of 5)
+### 1.5.0 (2026-12-05) — Geometry fades, Curve mode (phase 2 of 5)
 
 A Fade Cue can now move, scale and rotate its pictures (QLab's Geometry tab,
 Curve mode), on the fade's own curve shapes.
@@ -319,7 +334,7 @@ Curve mode), on the fade's own curve shapes.
   (+Y = up), clockwise rotation without shear, and a second Fade taking over from
   wherever the first left the picture.
 
-### Unreleased (2026-10-16) — Layer motion engine (geometry / path fades, phase 1 of 5)
+### 1.5.0 (2026-12-05) — Layer motion engine (geometry / path fades, phase 1 of 5)
 
 Engine groundwork for QLab-style geometry and path fades. Nothing calls it yet:
 the Fade Cue is wired in phase 2. The QLab measurements behind it are summarised

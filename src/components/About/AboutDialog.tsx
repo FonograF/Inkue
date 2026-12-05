@@ -12,7 +12,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   const checkForUpdates = useUpdateStore((s) => s.checkForUpdates);
 
   useEffect(() => {
-    void getVersion().then(setVersion).catch(() => setVersion("1.4.1"));
+    void getVersion().then(setVersion).catch(() => setVersion("1.5.0"));
   }, []);
 
   const updateStatusText = (() => {
