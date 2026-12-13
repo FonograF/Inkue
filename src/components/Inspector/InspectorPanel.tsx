@@ -106,22 +106,32 @@ export function InspectorPanel({ selectedCue, selectedCueIds, onRefresh, onOpenE
       setCueData(null);
       return;
     }
-    // Clear stale data immediately so type flags never mismatch cueData.
-    setCueData(null);
-    const available = tabsFor(selectedCue.cue_type).map((t) => t.id);
+    // No `setCueData(null)` flash here: whether the placeholder got painted
+    // between two selections depended on React's update batching, and when it
+    // was skipped the uncontrolled inputs kept the previous cue's text. The
+    // render below treats data of another cue as "not loaded yet" instead.
+    const cueId = selectedCue.id;
+    const cueType = selectedCue.cue_type;
+    const available = tabsFor(cueType).map((t) => t.id);
     setActiveTab((prev) => (available.includes(prev) ? prev : "basics"));
-    getCue(selectedCue.id)
+    let cancelled = false;
+    getCue(cueId)
       .then((data) => {
+        // Drop replies for a cue that is no longer selected.
+        if (cancelled || data.id !== cueId) return;
         // Merge cue_type from the summary in case the serialised form uses
         // a different key ("type" vs "cue_type").
-        setCueData({ ...data, cue_type: selectedCue.cue_type } as CueData);
+        setCueData({ ...data, cue_type: cueType } as CueData);
       })
       .catch(console.error);
+    return () => { cancelled = true; };
     // reloadToken: the clip editor dock saved this cue — re-fetch it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCue?.id, reloadToken]);
 
-  if (!selectedCue || !cueData) {
+  // cueData may still belong to the previously selected cue while the fetch is
+  // in flight — never render it against the new selection.
+  if (!selectedCue || !cueData || cueData.id !== selectedCue.id) {
     return (
       <div
         style={{
@@ -147,6 +157,7 @@ export function InspectorPanel({ selectedCue, selectedCueIds, onRefresh, onOpenE
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const save = async (partial: Partial<any>) => {
+    const savedId = cueData.id;
     // Color changes fan out to every selected cue; everything else applies to
     // the primary (inspector) cue only.
     if ("color" in partial && selectedCueIds.length > 1) {
@@ -162,7 +173,8 @@ export function InspectorPanel({ selectedCue, selectedCueIds, onRefresh, onOpenE
     } else {
       await updateCue(cueData.id, partial).catch(console.error);
     }
-    setCueData((prev) => (prev ? { ...prev, ...partial } : prev));
+    // Merge only into the cue that was saved — the selection may have moved on.
+    setCueData((prev) => (prev && prev.id === savedId ? { ...prev, ...partial } : prev));
     onRefresh();
     onCueSaved?.();
   };
@@ -247,7 +259,7 @@ export function InspectorPanel({ selectedCue, selectedCueIds, onRefresh, onOpenE
       </div>
 
       {/* Tab content */}
-      <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
+      <div key={cueData.id} style={{ flex: 1, overflowY: "auto", padding: 12 }}>
         {activeTab === "basics" && (
           <BasicsTab
             cue={cueData}

@@ -225,6 +225,22 @@ this drift.
 Condensed log — what each version changed and the key files. Bug entries keep the
 fix, not the full investigation.
 
+### 1.5.0 (2026-12-13) — Inspector kept showing the previous cue's Name / Cue # / Notes
+
+- Bug: while cues were running, selecting another cue left the Identity fields
+  (uncontrolled `defaultValue` inputs) on the previous cue's text; a plain
+  focus + blur then wrote that text to the newly selected cue.
+- Cause: the inputs only refreshed if `BasicsTab` remounted, which depended on the
+  `setCueData(null)` placeholder flash being painted between two selections — React
+  batched it away under the event load of a running cue.
+- Fix (`Inspector/InspectorPanel.tsx`, `Inspector/BasicsTab.tsx`): the placeholder is
+  shown whenever `cueData.id !== selectedCue.id`; the tab content is `key`ed by cue id;
+  the `getCue` reply is dropped if the selection moved on; `save()` merges only into the
+  cue it saved; Name / Cue # / Notes save on blur only when the value changed.
+- Checked: `tsc --noEmit` clean, `vitest` 86/86 green. No automated test covers the
+  inspector; the manual check in the running app (start a cue, click through cues)
+  is still to be done.
+
 ### 1.5.0 (2026-12-05) — Review fixes before merging #17
 
 - `PathEditor.tsx`: a dragged point is drawn from a local draft and saved **once, on
