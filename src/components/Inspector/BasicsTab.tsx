@@ -40,7 +40,12 @@ export function BasicsTab({
             <input
               style={inputStyle}
               defaultValue={cue.number ?? ""}
-              onBlur={(e) => onSave({ number: e.target.value || null })}
+              onBlur={(e) => {
+                // Skip no-op blurs: each save is an undo step + cue rebuild.
+                if ((e.target.value || null) !== (cue.number || null)) {
+                  onSave({ number: e.target.value || null });
+                }
+              }}
               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
             />
           </MiniField>
@@ -54,7 +59,7 @@ export function BasicsTab({
           <input
             style={inputStyle}
             defaultValue={cue.name}
-            onBlur={(e) => onSave({ name: e.target.value })}
+            onBlur={(e) => { if (e.target.value !== (cue.name ?? "")) onSave({ name: e.target.value }); }}
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
           />
         </Field>
@@ -62,7 +67,7 @@ export function BasicsTab({
           <textarea
             style={{ ...inputStyle, resize: "vertical", minHeight: 56 }}
             defaultValue={cue.notes ?? ""}
-            onBlur={(e) => onSave({ notes: e.target.value })}
+            onBlur={(e) => { if (e.target.value !== (cue.notes ?? "")) onSave({ notes: e.target.value }); }}
           />
         </Field>
       </Section>
